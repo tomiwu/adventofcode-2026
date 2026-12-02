@@ -1,13 +1,7 @@
-//> using scala "3.10.1"
-//> using options -experimental -language:experimental.captureChecking
+//> using file ../project.scala
+//> using file ../common.scala
 
-import caps.SharedCapability
-
-class FileSystem extends SharedCapability:
-  def open(path: String): io.BufferedSource = io.Source.fromFile(path)
-
-class Console extends SharedCapability:
-  def println(x: Any): Unit = Predef.println(x)
+import aoc.*
 
 enum Ordering(val sort:Byte):
   case Ascending extends Ordering(1)
@@ -24,37 +18,21 @@ val commonNumbers: Ordering ?-> Seq[Long] -> Seq[Long] = numbers =>
 
 val product: Seq[Long] -> Long = _.product
 
-trait Source:
-  def numbers(): Seq[Long]
+val parseNumbers: Iterator[String]^ -> Seq[Long] =
+  _.flatMap(_.trim.split("\\s+")).filter(_.nonEmpty).map(_.toLong).toList
 
-class StringSource(input: String) extends Source:
+type Task[A] = Ordering ?=> Source[Seq[Long]]^ ?=> A
 
-  private val parseWords: String -> Seq[Long] = _.trim.split("\\s+").toSeq.map(_.toLong)
-  def numbers(): Seq[Long] = parseWords(input)
-
-class FileSource(path: String)(using val fs: FileSystem) extends Source:
-
-  private def parseLines(lines: Iterator[String]^): Seq[Long] = lines.map(_.trim.toLong).toList
-
-  private def withLines[T](path: String)(op: Iterator[String]^ => T)(using fs: FileSystem): T =
-    val src = fs.open(path)
-    try op(src.getLines())
-    finally src.close()
-
-  def numbers(): Seq[Long] = withLines(path)(parseLines)
-
-type Task[A] = Ordering ?=> Source^ ?=> A
-
-def top3: Task[Seq[Long]] = commonNumbers(summon[Source].numbers())
+def top3: Task[Seq[Long]] = commonNumbers(summon[Source[Seq[Long]]].read())
 def answer: Task[Long] = product(top3)
-
 
 def main(): Unit =
   given fs: FileSystem = FileSystem()
   val console = Console()
 
-  val example: Source = StringSource("57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76")
-  val real: Source^{fs} = FileSource("day1/input.txt")
+  val example: Source[Seq[Long]] =
+    StringSource("57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76")(parseNumbers)
+  val real: Source[Seq[Long]]^{fs} = FileSource("day1/input.txt")(parseNumbers)
 
   def task: Task[Unit] =
     console.println(s"Task: ${summon[Ordering].toString} top3:")
