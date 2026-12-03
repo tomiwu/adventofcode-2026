@@ -20,12 +20,12 @@ val rearrange: Road ?-> Seq[String] -> Seq[String] = program =>
   val coloursCount = program.groupMapReduce(identity)(_ => 1)(_ + _)
   loop(0, coloursCount, Nil)
 
-def longestDrive: Task[Position] = drive(rearrange(program))
+def longestDrive(source: Program^)(using Road): Position = drive(rearrange(source.read()))
 
 def main(): Unit =
-  given fs: FileSystem = FileSystem()
+  given FileSystem = FileSystem()
+  given Road = Road("r", "o", "y", "g", "b", "v")
   val console = Console()
-  val road = Road("r", "o", "y", "g", "b", "v")
 
   val examples = Seq(
     "rybryb" -> 32,
@@ -34,15 +34,9 @@ def main(): Unit =
     "roygbvroygbvroygbv" -> 103
   )
   for (program, expected) <- examples do
-    val distance = longestDrive(using road)(using
-      StringSource(program)(parseProgram)
-    ).distance
+    val distance = longestDrive(fromString(program)).distance
     assert(distance == expected, s"$program: expected $expected, got $distance")
 
-  console.println(
-    describe(using road)(
-      longestDrive(using road)(using FileSource("day2/input.txt")(parseProgram))
-    )
-  )
+  console.println(describe(longestDrive(fromFile("day2/input.txt"))))
 
 main()

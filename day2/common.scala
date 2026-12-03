@@ -26,6 +26,7 @@ val parseProgram: Iterator[String]^ -> Seq[String] =
 val describe: Road ?-> Position -> String = pos =>
   s"distance: ${pos.distance}"
 
-type Task[A] = Road ?=> Source[Seq[String]]^ ?=> A
+type Program = Source[Seq[String]]
 
-def program: Task[Seq[String]] = summon[Source[Seq[String]]].read()
+def fromString(input: String): Program = StringSource(input)(parseProgram)
+def fromFile(path: String)(using fs: FileSystem): Program^{fs} = FileSource(path)(parseProgram)
