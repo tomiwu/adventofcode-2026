@@ -3,3 +3,4 @@
 .cursor
 .metals
 .scala-build
+*.semanticdb
